@@ -12,12 +12,13 @@ import sys
 from pathlib import Path
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
 
-from backend.database import init_db
+from backend.database import engine, init_db
 from backend.seed_data import seed_database
 from backend.services.websocket_hub import ws_manager
 from backend.routers import farmers, centers, slots, queue, payments, assistant
@@ -41,18 +42,18 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-# Enable CORS for React frontend (Vite default is 5173, configurable via ALLOWED_ORIGINS)
+# Enable CORS for React frontend (configurable via ALLOWED_ORIGINS env var)
 raw_origins = os.getenv("ALLOWED_ORIGINS", "*").strip()
 allowed_origins = (
     ["*"]
     if raw_origins == "*"
-    else [origin.strip() for origin in raw_origins.split(",") if origin.strip()]
+    else [origin.strip().rstrip("/") for origin in raw_origins.split(",") if origin.strip()]
 )
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins,
-    allow_credentials=True,
+    allow_credentials=allowed_origins != ["*"],
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -89,8 +90,11 @@ async def websocket_queue_endpoint(websocket: WebSocket, center_id: int):
 
 
 @app.get("/health")
-def health():
-    return {"status": "ok"}
+def health_check():
+    """Health check endpoint verifying API and database connectivity."""
+    with engine.connect() as conn:
+        conn.execute(text("SELECT 1"))
+    return {"status": "ok", "database": "connected"}
 
 
 @app.get("/")

@@ -4,8 +4,20 @@
  * Interfaces with FastAPI gateway for REST requests and live queue WebSocket sync.
  */
 
-const rawApiUrl = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
-const apiOrigin = rawApiUrl.replace(/\/api$/, '');
+const rawApiBase = (
+  import.meta.env.VITE_API_BASE_URL ||
+  import.meta.env.VITE_API_URL ||
+  ''
+)
+  .trim()
+  .replace(/\/+$/, '');
+
+const normalizedApiBase =
+  rawApiBase && !/^https?:\/\//i.test(rawApiBase) && !rawApiBase.startsWith('/')
+    ? `https://${rawApiBase}`
+    : rawApiBase;
+
+const apiOrigin = normalizedApiBase.replace(/\/api$/, '');
 
 const API_BASE = apiOrigin
   ? `${apiOrigin}/api`
@@ -13,9 +25,16 @@ const API_BASE = apiOrigin
     ? 'http://localhost:8000/api'
     : '/api';
 
-const rawWsUrl = (import.meta.env.VITE_WS_URL || '').trim().replace(/\/+$/, '');
-const WS_BASE = rawWsUrl
-  ? (rawWsUrl.endsWith('/ws') ? rawWsUrl : `${rawWsUrl}/ws`)
+const rawWsBase = (
+  import.meta.env.VITE_WS_BASE_URL ||
+  import.meta.env.VITE_WS_URL ||
+  ''
+)
+  .trim()
+  .replace(/\/+$/, '');
+
+const WS_BASE = rawWsBase
+  ? (rawWsBase.endsWith('/ws') ? rawWsBase : `${rawWsBase}/ws`)
   : apiOrigin
     ? `${apiOrigin.replace(/^http/, 'ws')}/ws`
     : import.meta.env.DEV
