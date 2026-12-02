@@ -20,6 +20,8 @@ from schema import Base
 
 # Read database URL or default to local SQLite database
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./kisan_setu.db")
+if DATABASE_URL.startswith("postgres://"):
+    DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)
 
 # SQLite requires specific connect_args for multithreading
 connect_args = {}

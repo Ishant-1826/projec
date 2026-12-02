@@ -7,6 +7,7 @@ DBT payment tracking, and Saarthi AI voice/text services.
 """
 
 from contextlib import asynccontextmanager
+import os
 import sys
 from pathlib import Path
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
@@ -40,10 +41,17 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-# Enable CORS for React frontend (Vite default is 5173)
+# Enable CORS for React frontend (Vite default is 5173, configurable via ALLOWED_ORIGINS)
+raw_origins = os.getenv("ALLOWED_ORIGINS", "*").strip()
+allowed_origins = (
+    ["*"]
+    if raw_origins == "*"
+    else [origin.strip() for origin in raw_origins.split(",") if origin.strip()]
+)
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -78,6 +86,11 @@ async def websocket_queue_endpoint(websocket: WebSocket, center_id: int):
     except Exception as e:
         print(f"[WebSocket Exception] {e}")
         ws_manager.disconnect(center_id, websocket)
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
 
 
 @app.get("/")

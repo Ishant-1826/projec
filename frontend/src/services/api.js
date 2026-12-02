@@ -4,8 +4,23 @@
  * Interfaces with FastAPI gateway for REST requests and live queue WebSocket sync.
  */
 
-const API_BASE = 'http://localhost:8000/api';
-const WS_BASE = 'ws://localhost:8000/ws';
+const rawApiUrl = (import.meta.env.VITE_API_URL || '').trim().replace(/\/+$/, '');
+const apiOrigin = rawApiUrl.replace(/\/api$/, '');
+
+const API_BASE = apiOrigin
+  ? `${apiOrigin}/api`
+  : import.meta.env.DEV
+    ? 'http://localhost:8000/api'
+    : '/api';
+
+const rawWsUrl = (import.meta.env.VITE_WS_URL || '').trim().replace(/\/+$/, '');
+const WS_BASE = rawWsUrl
+  ? (rawWsUrl.endsWith('/ws') ? rawWsUrl : `${rawWsUrl}/ws`)
+  : apiOrigin
+    ? `${apiOrigin.replace(/^http/, 'ws')}/ws`
+    : import.meta.env.DEV
+      ? 'ws://localhost:8000/ws'
+      : `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}/ws`;
 
 export const api = {
   // 1. Centers & AI Recommendations
